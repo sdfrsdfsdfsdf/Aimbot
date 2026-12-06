@@ -1,0 +1,405 @@
+
+--[[
+    ITSSFNR CONTROL PANEL V1
+    Place: StarterPlayer > StarterPlayerScripts
+    Type: LocalScript
+
+    F6 = Toggle Panel
+    X  = Close Panel
+    Floating button = Reopen
+]]
+
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+
+local Player = Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+
+local GUI = Instance.new("ScreenGui")
+GUI.Name = "ITSSFNR_ControlPanel"
+GUI.ResetOnSpawn = false
+GUI.Parent = Player:WaitForChild("PlayerGui")
+
+local Theme = {
+    Background = Color3.fromRGB(15, 17, 25),
+    Secondary = Color3.fromRGB(25, 29, 42),
+    Accent = Color3.fromRGB(80, 120, 255),
+    Text = Color3.fromRGB(245, 245, 255),
+    Muted = Color3.fromRGB(150, 155, 175)
+}
+
+local function tween(obj, props, time)
+    TweenService:Create(
+        obj,
+        TweenInfo.new(time or 0.25, Enum.EasingStyle.Quart,
+            Enum.EasingDirection.Out),
+        props
+    ):Play()
+end
+
+local function corner(obj, radius)
+    local c = Instance.new("UICorner")
+    c.CornerRadius = UDim.new(0, radius or 12)
+    c.Parent = obj
+end
+
+local function stroke(obj)
+    local s = Instance.new("UIStroke")
+    s.Color = Theme.Accent
+    s.Transparency = 0.65
+    s.Thickness = 1
+    s.Parent = obj
+end
+
+local function make(class, parent, props)
+    local obj = Instance.new(class)
+    for k, v in pairs(props or {}) do
+        obj[k] = v
+    end
+    obj.Parent = parent
+    return obj
+end
+
+-- MAIN WINDOW
+
+local Main = make("Frame", GUI, {
+    Size = UDim2.fromOffset(590, 390),
+    Position = UDim2.new(0.5, -295, 0.5, -195),
+    BackgroundColor3 = Theme.Background,
+    BackgroundTransparency = 0.04,
+    BorderSizePixel = 0,
+    Visible = false
+})
+
+corner(Main, 16)
+stroke(Main)
+
+-- WINDOW DRAGGING
+
+local dragging = false
+local dragStart
+local startPosition
+
+local Header = make("Frame", Main, {
+    Size = UDim2.new(1, 0, 0, 55),
+    BackgroundColor3 = Theme.Secondary,
+    BorderSizePixel = 0
+})
+
+corner(Header, 16)
+
+local Title = make("TextLabel", Header, {
+    Position = UDim2.fromOffset(18, 0),
+    Size = UDim2.new(1, -100, 1, 0),
+    BackgroundTransparency = 1,
+    Text = "ITSSFNR  /  CONTROL PANEL",
+    TextColor3 = Theme.Text,
+    TextSize = 17,
+    Font = Enum.Font.GothamBold,
+    TextXAlignment = Enum.TextXAlignment.Left
+})
+
+local Close = make("TextButton", Header, {
+    Position = UDim2.new(1, -45, 0, 10),
+    Size = UDim2.fromOffset(34, 34),
+    BackgroundColor3 = Color3.fromRGB(190, 55, 75),
+    Text = "X",
+    TextColor3 = Color3.new(1,1,1),
+    TextSize = 15,
+    Font = Enum.Font.GothamBold
+})
+corner(Close, 10)
+
+Header.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = true
+        dragStart = input.Position
+        startPosition = Main.Position
+    end
+end)
+
+UIS.InputChanged:Connect(function(input)
+    if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+        local delta = input.Position - dragStart
+        Main.Position = UDim2.new(
+            startPosition.X.Scale,
+            startPosition.X.Offset + delta.X,
+            startPosition.Y.Scale,
+            startPosition.Y.Offset + delta.Y
+        )
+    end
+end)
+
+UIS.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = false
+    end
+end)
+
+-- FLOATING REOPEN BUTTON
+
+local Reopen = make("TextButton", GUI, {
+    Size = UDim2.fromOffset(58, 58),
+    Position = UDim2.new(0, 20, 0.5, -29),
+    BackgroundColor3 = Theme.Accent,
+    Text = "FN",
+    TextColor3 = Color3.new(1,1,1),
+    TextSize = 19,
+    Font = Enum.Font.GothamBlack,
+    Visible = false
+})
+
+corner(Reopen, 18)
+stroke(Reopen)
+
+local function openPanel()
+    Reopen.Visible = false
+    Main.Visible = true
+    Main.Size = UDim2.fromOffset(540, 350)
+    tween(Main, {Size = UDim2.fromOffset(590, 390)}, 0.3)
+end
+
+local function closePanel()
+    tween(Main, {Size = UDim2.fromOffset(540, 350)}, 0.2)
+    task.delay(0.2, function()
+        Main.Visible = false
+        Reopen.Visible = true
+    end)
+end
+
+Close.MouseButton1Click:Connect(closePanel)
+Reopen.MouseButton1Click:Connect(openPanel)
+
+-- DRAG REOPEN BUTTON
+
+local miniDragging = false
+local miniStart
+local miniPosition
+
+Reopen.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        miniDragging = true
+        miniStart = input.Position
+        miniPosition = Reopen.Position
+    end
+end)
+
+UIS.InputChanged:Connect(function(input)
+    if miniDragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+        local d = input.Position - miniStart
+        Reopen.Position = UDim2.new(
+            miniPosition.X.Scale,
+            miniPosition.X.Offset + d.X,
+            miniPosition.Y.Scale,
+            miniPosition.Y.Offset + d.Y
+        )
+    end
+end)
+
+UIS.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        miniDragging = false
+    end
+end)
+
+-- SIDEBAR
+
+local Sidebar = make("Frame", Main, {
+    Position = UDim2.fromOffset(12, 68),
+    Size = UDim2.new(0, 145, 1, -80),
+    BackgroundColor3 = Theme.Secondary,
+    BorderSizePixel = 0
+})
+corner(Sidebar, 12)
+
+local Content = make("Frame", Main, {
+    Position = UDim2.fromOffset(168, 68),
+    Size = UDim2.new(1, -180, 1, -80),
+    BackgroundTransparency = 1
+})
+
+local tabs = {"HOME", "ESP", "AIM", "TELEPORT", "CUSTOMIZE"}
+local activeTab = nil
+
+local function clearContent()
+    for _, child in ipairs(Content:GetChildren()) do
+        child:Destroy()
+    end
+end
+
+local function label(text, y, parent)
+    return make("TextLabel", parent or Content, {
+        Position = UDim2.fromOffset(12, y),
+        Size = UDim2.new(1, -24, 0, 30),
+        BackgroundTransparency = 1,
+        Text = text,
+        TextColor3 = Theme.Text,
+        TextSize = 14,
+        Font = Enum.Font.GothamBold,
+        TextXAlignment = Enum.TextXAlignment.Left
+    })
+end
+
+local function button(text, y, callback)
+    local b = make("TextButton", Content, {
+        Position = UDim2.fromOffset(12, y),
+        Size = UDim2.new(1, -24, 0, 39),
+        BackgroundColor3 = Theme.Secondary,
+        Text = text,
+        TextColor3 = Theme.Text,
+        TextSize = 13,
+        Font = Enum.Font.GothamSemibold,
+        BorderSizePixel = 0
+    })
+    corner(b, 9)
+    b.MouseEnter:Connect(function()
+        tween(b, {BackgroundColor3 = Theme.Accent}, 0.15)
+    end)
+    b.MouseLeave:Connect(function()
+        tween(b, {BackgroundColor3 = Theme.Secondary}, 0.15)
+    end)
+    b.MouseButton1Click:Connect(callback)
+    return b
+end
+
+local ESPEnabled = false
+local ESPObjects = {}
+
+local function removeESP()
+    for _, object in pairs(ESPObjects) do
+        if object then object:Destroy() end
+    end
+    table.clear(ESPObjects)
+end
+
+local function updateESP()
+    removeESP()
+
+    if not ESPEnabled then return end
+
+    for _, target in ipairs(Players:GetPlayers()) do
+        if target ~= Player and target.Character then
+            local highlight = Instance.new("Highlight")
+            highlight.FillColor = Theme.Accent
+            highlight.OutlineColor = Color3.new(1,1,1)
+            highlight.FillTransparency = 0.65
+            highlight.Adornee = target.Character
+            highlight.Parent = GUI
+            table.insert(ESPObjects, highlight)
+        end
+    end
+end
+
+local function showTab(tab)
+    activeTab = tab
+    clearContent()
+
+    if tab == "HOME" then
+        label("Welcome to ITSSFNR", 15)
+        label("CONTROL PANEL V1", 50)
+        label("F6 - Open / Close", 85)
+        label("Customize your game interface.", 120)
+
+    elseif tab == "ESP" then
+        label("PLAYER ESP", 10)
+        button("Toggle Player ESP: " .. (ESPEnabled and "ON" or "OFF"), 55, function()
+            ESPEnabled = not ESPEnabled
+            updateESP()
+            showTab("ESP")
+        end)
+        button("Refresh ESP", 105, updateESP)
+
+    elseif tab == "AIM" then
+        label("NPC AIM ASSIST", 10)
+        label("Training targets only", 45)
+        label("Aim settings are reserved for your NPC training system.", 80)
+
+    elseif tab == "TELEPORT" then
+        label("TELEPORT", 10)
+        label("Choose a destination through your game's server-validated teleport system.", 50)
+
+    elseif tab == "CUSTOMIZE" then
+        label("LIVE DESIGN EDITOR", 10)
+
+        button("DARK GLASS", 50, function()
+            Theme.Background = Color3.fromRGB(15,17,25)
+            Theme.Secondary = Color3.fromRGB(25,29,42)
+            Theme.Accent = Color3.fromRGB(80,120,255)
+            Main.BackgroundColor3 = Theme.Background
+            Sidebar.BackgroundColor3 = Theme.Secondary
+            showTab("CUSTOMIZE")
+        end)
+
+        button("NEON PURPLE", 98, function()
+            Theme.Accent = Color3.fromRGB(175,70,255)
+            stroke(Main)
+            showTab("CUSTOMIZE")
+        end)
+
+        button("RGB ACCENT", 146, function()
+            local hue = 0
+            local connection
+            connection = RunService.Heartbeat:Connect(function(dt)
+                if not Main.Parent then
+                    connection:Disconnect()
+                    return
+                end
+                hue = (hue + dt * 0.2) % 1
+                Theme.Accent = Color3.fromHSV(hue, 0.8, 1)
+            end)
+        end)
+
+        button("RESET DESIGN", 194, function()
+            Theme.Background = Color3.fromRGB(15,17,25)
+            Theme.Secondary = Color3.fromRGB(25,29,42)
+            Theme.Accent = Color3.fromRGB(80,120,255)
+            Main.BackgroundColor3 = Theme.Background
+            Sidebar.BackgroundColor3 = Theme.Secondary
+        end)
+    end
+end
+
+for i, tab in ipairs(tabs) do
+    local b = make("TextButton", Sidebar, {
+        Position = UDim2.fromOffset(8, 8 + (i-1)*53),
+        Size = UDim2.new(1, -16, 0, 43),
+        BackgroundColor3 = Theme.Background,
+        Text = tab,
+        TextColor3 = Theme.Text,
+        TextSize = 12,
+        Font = Enum.Font.GothamBold,
+        BorderSizePixel = 0
+    })
+    corner(b, 9)
+    b.MouseButton1Click:Connect(function()
+        showTab(tab)
+    end)
+end
+
+-- KEYBIND
+
+UIS.InputBegan:Connect(function(input, processed)
+    if processed then return end
+    if input.KeyCode == Enum.KeyCode.F6 then
+        if Main.Visible then
+            closePanel()
+        else
+            openPanel()
+        end
+    end
+end)
+
+Players.PlayerAdded:Connect(function()
+    if ESPEnabled then updateESP() end
+end)
+
+Players.PlayerRemoving:Connect(function()
+    if ESPEnabled then updateESP() end
+end)
+
+showTab("HOME")
+openPanel()
+
+print("ITSSFNR CONTROL PANEL V1 LOADED")
